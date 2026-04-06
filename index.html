@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dorset Hillforts — Iron Age Chain</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --earth: #2c1f0e;
+    --ochre: #c8852a;
+    --cream: #f5f0e8;
+    --stone: #9e8e7a;
+    --rust: #8b3a1a;
+    --parchment: #ede0c4;
+    --ink: #1a1208;
+  }
+
+  html, body {
+    font-family: 'Crimson Pro', serif;
+    background: var(--earth);
+    color: var(--cream);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    background: linear-gradient(135deg, var(--ink) 0%, #3d2a10 100%);
+    border-bottom: 2px solid var(--ochre);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 500;
+    position: relative;
+  }
+
+  .header-title h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(0.9rem, 3.5vw, 1.3rem);
+    color: var(--ochre);
+    line-height: 1.15;
+  }
+
+  .header-title p {
+    font-size: clamp(0.62rem, 2vw, 0.74rem);
+    color: var(--stone);
+    font-style: italic;
+    margin-top: 1px;
+  }
+
+  .header-badge {
+    background: var(--rust);
+    color: var(--cream);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 2px;
+    font-weight: 600;
+    white-space: nowrap;
+    margin-left: 10px;
+    flex-shrink: 0;
+  }
+
+  #map {
+    flex: 1;
+    width: 100%;
+  }
+
+  /* ── CONTROLS ── */
+  .map-controls {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 400;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .control-group {
+    background: rgba(22,14,4,0.94);
+    border: 1px solid var(--ochre);
+    border-radius: 4px;
+    overflow: hidden;
+    backdrop-filter: blur(6px);
+    min-width: 118px;
+  }
+
+  .control-label {
+    font-size: 0.57rem;
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    color: var(--stone);
+    padding: 4px 8px 2px;
+    border-bottom: 1px solid rgba(200,133,42,0.25);
+  }
+
+  .map-type-btn {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.8rem;
+    padding: 6px 10px;
+    cursor: pointer;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s;
+  }
+  .map-type-btn:active { background: rgba(200,133,42,0.25); }
+  .map-type-btn.active { background: var(--ochre); color: var(--ink); font-weight: 600; }
+
+  .route-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--cream);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .toggle-switch {
+    width: 28px; height: 15px;
+    background: var(--stone);
+    border-radius: 8px;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle-switch.on { background: var(--ochre); }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    width: 11px; height: 11px;
+    background: white;
+    border-radius: 50%;
+    top: 2px; left: 2px;
+    transition: left 0.2s;
+  }
+  .toggle-switch.on::after { left: 15px; }
+
+  /* ── LEGEND ── */
+  .legend {
+    position: absolute;
+    bottom: 30px;
+    left: 8px;
+    z-index: 400;
+    background: rgba(22,14,4,0.94);
+    border: 1px solid var(--ochre);
+    border-radius: 4px;
+    padding: 7px 11px;
+    backdrop-filter: blur(6px);
+  }
+  .legend-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.65rem;
+    color: var(--ochre);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 5px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.72rem;
+    color: var(--cream);
+    margin-bottom: 3px;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--rust);
+    border: 2px solid var(--ochre);
+    flex-shrink: 0;
+  }
+  .legend-line {
+    width: 20px; height: 2px;
+    background: repeating-linear-gradient(90deg, var(--ochre) 0, var(--ochre) 4px, transparent 4px, transparent 8px);
+    flex-shrink: 0;
+  }
+
+  /* ── INFO PANEL ── */
+  .info-panel {
+    position: absolute;
+    top: 0;
+    right: -100%;
+    width: min(380px, 100%);
+    height: 100%;
+    background: linear-gradient(180deg, var(--ink) 0%, #1e1408 100%);
+    border-left: 2px solid var(--ochre);
+    z-index: 450;
+    transition: right 0.32s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .info-panel.open { right: 0; }
+
+  .panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .panel-scroll::-webkit-scrollbar { width: 3px; }
+  .panel-scroll::-webkit-scrollbar-track { background: var(--ink); }
+  .panel-scroll::-webkit-scrollbar-thumb { background: var(--ochre); border-radius: 2px; }
+
+  .panel-close {
+    position: absolute;
+    top: 10px; right: 12px;
+    background: transparent;
+    border: 1px solid var(--stone);
+    color: var(--stone);
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 26px;
+    text-align: center;
+    z-index: 10;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .panel-close:active { border-color: var(--ochre); color: var(--ochre); }
+
+  .panel-era {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ochre);
+    padding: 16px 20px 0;
+    font-weight: 600;
+  }
+  .panel-name {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.2rem, 5vw, 1.5rem);
+    color: var(--cream);
+    padding: 3px 44px 1px 20px;
+    line-height: 1.15;
+  }
+  .panel-also {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--stone);
+    padding: 0 20px 10px;
+  }
+  .panel-divider {
+    height: 1px;
+    background: linear-gradient(90deg, var(--ochre), transparent);
+    margin: 0 20px;
+  }
+  .panel-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(200,133,42,0.12);
+    margin: 12px 20px;
+    border: 1px solid rgba(200,133,42,0.2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .stat-box { background: rgba(28,18,6,0.85); padding: 7px 10px; }
+  .stat-label { font-size: 0.57rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--stone); display: block; margin-bottom: 2px; }
+  .stat-value { font-size: 0.84rem; color: var(--ochre); font-weight: 600; }
+
+  .panel-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.8rem;
+    color: var(--ochre);
+    padding: 0 20px;
+    margin: 10px 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .panel-text {
+    font-size: 0.87rem;
+    line-height: 1.72;
+    color: var(--parchment);
+    padding: 0 20px;
+    margin-bottom: 8px;
+  }
+  .panel-features {
+    padding: 0 20px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .feature-tag {
+    background: rgba(200,133,42,0.1);
+    border: 1px solid rgba(200,133,42,0.38);
+    color: var(--ochre);
+    font-size: 0.67rem;
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  .panel-nav {
+    padding: 10px 14px;
+    border-top: 1px solid rgba(200,133,42,0.2);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .nav-fort-btn {
+    flex: 1;
+    background: rgba(200,133,42,0.08);
+    border: 1px solid rgba(200,133,42,0.32);
+    color: var(--cream);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.75rem;
+    padding: 7px 8px;
+    cursor: pointer;
+    border-radius: 3px;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-fort-btn:active { background: rgba(200,133,42,0.22); }
+  .nav-fort-btn span { display: block; color: var(--stone); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <h1>Dorset Hillforts — The Iron Age Chain</h1>
+    <p>Nine fortifications across the chalk downland, c. 800 BC – 43 AD</p>
+  </div>
+  <div class="header-badge">Iron Age · Dorset</div>
+</header>
+
+<div style="position:relative; flex:1; overflow:hidden;">
+
+  <div id="map" style="width:100%;height:100%;"></div>
+
+  <div class="map-controls">
+    <div class="control-group">
+      <div class="control-label">Map View</div>
+      <button class="map-type-btn active" onclick="setMapType('roadmap',this)">📍 Map</button>
+      <button class="map-type-btn" onclick="setMapType('satellite',this)">🛰 Satellite</button>
+      <button class="map-type-btn" onclick="setMapType('terrain',this)">🏔 Terrain</button>
+      <button class="map-type-btn" onclick="setMapType('hybrid',this)">🗺 Hybrid</button>
+    </div>
+    <div class="control-group">
+      <div class="route-toggle" onclick="toggleRoute()">
+        <div class="toggle-switch on" id="routeSwitch"></div>
+        <span>Show route</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-title">Legend</div>
+    <div class="legend-item"><div class="legend-dot"></div> Hillfort</div>
+    <div class="legend-item"><div class="legend-line"></div> Walk route</div>
+  </div>
+
+  <div class="info-panel" id="infoPanel">
+    <button class="panel-close" onclick="closePanel()">✕</button>
+    <div class="panel-scroll" id="panelScroll">
+      <div class="panel-era"  id="panelEra"></div>
+      <div class="panel-name" id="panelName"></div>
+      <div class="panel-also" id="panelAlso"></div>
+      <div class="panel-divider"></div>
+      <div class="panel-stats" id="panelStats"></div>
+      <div class="panel-section-title">History</div>
+      <div class="panel-text" id="panelHistory"></div>
+      <div class="panel-section-title">What to Look For</div>
+      <div class="panel-text" id="panelLookFor"></div>
+      <div class="panel-section-title">Features</div>
+      <div class="panel-features" id="panelFeatures"></div>
+    </div>
+    <div class="panel-nav" id="panelNav"></div>
+  </div>
+
+</div>
+
+<script>
+const HILLFORTS = [
+  { id:0, name:"Hambledon Hill", also:"Hambledon Hillfort & Neolithic Causewayed Camp", lat:50.9133, lng:-2.2089, era:"Neolithic & Iron Age · c. 3500 BC and 400–100 BC", size:"12 hectares", period:"400–100 BC", height:"192m", ramparts:"Double with outer ditch", history:"One of Dorset's most spectacular hillforts, Hambledon Hill occupies a dramatic spur above the Blackmore Vale. Humans have shaped this hill for millennia — a Neolithic causewayed enclosure from around 3500 BC was built here first, with evidence of human bones and feasting suggesting a place of ritual and communal gathering. The Iron Age hillfort came later, enclosing the summit with two circuits of ramparts and a series of outworks that command extraordinary views across the vale. In 1645, the hill witnessed the Clubmen uprising — Dorset farmers who'd had enough of both Royalist and Parliamentarian looting rose up here under a flag of peace, only to be routed by Cromwell's cavalry.", lookFor:"Walk the full circuit of the outer rampart and pause at the southern end for the finest view across the Blackmore Vale. The twin-horned outwork on the northern spur is one of the best-preserved earthwork features in southern England. Look for the shallow depressions that mark the Neolithic enclosure ditches beneath the grass.", features:["Neolithic causewayed camp","Double rampart","Outer hornwork","Clubmen's last stand 1645","National Trust"] },
+  { id:1, name:"Hod Hill", also:"Hod Hill Roman Fort & Iron Age Hillfort", lat:50.9031, lng:-2.1828, era:"Iron Age & Roman · c. 200 BC – 70 AD", size:"22 hectares", period:"200 BC–70 AD", height:"180m", ramparts:"Double with complex entrance", history:"Hod Hill is one of the largest Iron Age hillforts in Britain, its massive double banks enclosing 22 hectares above the River Stour. During the Roman conquest of 43 AD, it was stormed by Legio II Augusta under the future Emperor Vespasian — ballista bolts have been found concentrated around what was apparently the chieftain's hut, suggesting the Romans targeted the leader directly. After conquest, the Romans built their own auxiliary fort in the northwest corner of the hillfort, reusing the native defences — a rare example of a hillfort and Roman fort occupying the same space. The site was abandoned by around 70 AD.", lookFor:"The Roman fort in the northwest corner is clearly visible as a rectangular enclosure within the hillfort — look for the turf-covered Roman ramparts set at right angles to the Iron Age banks. The eastern entrance is particularly well-preserved, with outturned rampart ends designed to funnel attackers. The view down to the Stour valley is superb.", features:["Largest in Dorset","Roman conquest 43 AD","Legionary ballista attack","Roman auxiliary fort within","National Trust"] },
+  { id:2, name:"Rawlsbury Camp", also:"Bulbarrow Hillfort", lat:50.8742, lng:-2.2431, era:"Iron Age · c. 400–100 BC", size:"4.5 hectares", period:"400–100 BC", height:"274m (Bulbarrow Hill)", ramparts:"Single with ditch", history:"Perched on the highest point of the Dorset chalk ridgeline at Bulbarrow Hill, Rawlsbury Camp enjoys the most commanding position of any hillfort in the county, with views extending from the coast to the Somerset Levels. Though relatively modest in size, its location made it a vital signal and communication point in the Iron Age network of hillforts. Unusually, its defences on the precipitous north and west sides are minimal — the natural cliff does the work — while the south and east approaches are protected by a substantial bank and ditch.", lookFor:"From the summit trig point, on a clear day you can see Glastonbury Tor to the north, the Quantock Hills, and the English Channel to the south. The single circuit of bank and ditch is most visible on the southeastern approach. This is the high point of the ridgeway walk and the best spot to understand how hillforts communicated by line-of-sight.", features:["Highest point in Dorset chalk","Long-distance views","Signal station","Minimal north defences","Ridgeway path"] },
+  { id:3, name:"Nettlecombe Tout", also:"Nettlecombe Tout Camp", lat:50.8589, lng:-2.3167, era:"Iron Age · c. 400–200 BC", size:"5.8 hectares", period:"400–200 BC", height:"230m", ramparts:"Univallate (single bank and ditch)", history:"A smaller but well-preserved univallate hillfort on an isolated spur of the chalk plateau, Nettlecombe Tout commands views across the Blackmore Vale to the north and the Dorset Downs to the south. 'Tout' is an old word meaning a lookout point, suggesting the site's primary function was as a watchpost in the chain of high-ground observation posts across the county. The earthworks are substantially intact, particularly on the south and east sides.", lookFor:"The name 'Tout' is your clue — climb to the highest point and look north across the Blackmore Vale. The single bank and ditch are most impressive on the south side. Notice how Bulbarrow (Rawlsbury) is visible to the northeast — these two sites almost certainly communicated by fire signal. The interior is open grassland, grazed by cattle.", features:["Univallate enclosure","Lookout function ('Tout')","Intervisible with Rawlsbury","Blackmore Vale views","Chalk grassland habitat"] },
+  { id:4, name:"Maiden Castle", also:"Mai Dun — 'Great Hill'", lat:50.6957, lng:-2.4703, era:"Neolithic & Iron Age · c. 3600 BC and 600–43 BC", size:"47 hectares (total earthwork system)", period:"600–43 BC (Iron Age)", height:"134m", ramparts:"Up to four concentric banks and ditches", history:"Maiden Castle is the largest and most complex Iron Age hillfort in Britain, its extraordinary multiple ramparts enclosing 47 hectares on a natural ridge two miles south of Dorchester. Occupation began in the Neolithic around 3600 BC. The hillfort evolved over six centuries, its defences becoming increasingly elaborate — up to four concentric banks and ditches with fiendishly complex 'maze-like' eastern and western entrances. In 43 AD, Vespasian's Second Legion assaulted and captured it. Excavations by Mortimer Wheeler in the 1930s discovered a war cemetery of Iron Age defenders, with Roman ballista bolts still embedded in their spines.", lookFor:"Walk the full 3km perimeter to appreciate the scale. The eastern entrance is the most complex earthwork maze in Britain — walk through it slowly. At the western end, look for the Neolithic long mound beneath the later ramparts. The hut circles and storage pits in the interior are subtle depressions in the turf.", features:["Largest hillfort in Britain","Four concentric ramparts","Roman assault 43 AD","Wheeler war cemetery","Neolithic origins 3600 BC","English Heritage"] },
+  { id:5, name:"Abbotsbury Castle", also:"Abbotsbury Hillfort", lat:50.6603, lng:-2.5986, era:"Iron Age · c. 600–43 BC", size:"4 hectares", period:"600–43 BC", height:"159m", ramparts:"Single bank and ditch (univallate)", history:"Abbotsbury Castle sits on a chalk ridge immediately above the Chesil Beach lagoon, the Fleet, and the village of Abbotsbury — a position of extraordinary natural drama. Its commanding position allowed the inhabitants to control movement along the coast and the approaches to Chesil Beach, one of the most significant natural harbours in southern England. The site is closely associated with the medieval Abbey of Abbotsbury (founded c. 1044) and the famous Abbotsbury Swannery below — one of the oldest managed swan colonies in the world, in continuous use since the 14th century.", lookFor:"The single rampart is most impressive on the northwest side where it stands over 3 metres high. From the summit, the view south over the Fleet lagoon and Chesil Beach is one of the finest coastal panoramas in Dorset — the shingle bank stretches away for 18 miles toward Portland. Look west to Eggardon Hill, clearly visible on the ridge.", features:["Chesil Beach views","Fleet lagoon panorama","Univallate enclosure","Coastal trade control","Intervisible with Eggardon","Adjacent medieval abbey"] },
+  { id:6, name:"Eggardon Hill", also:"Eggardon Hillfort", lat:50.7636, lng:-2.6506, era:"Iron Age · c. 400–43 BC", size:"8 hectares", period:"400–43 BC", height:"251m", ramparts:"Triple banks and ditches on south and east", history:"Eggardon Hill is arguably the most dramatically sited hillfort in Dorset, its triple-banked ramparts crowning a chalk escarpment above the Bride Valley with views extending to the coast. The defences are particularly impressive on the south and east where the slope is most accessible; the steep natural scarp to the north and west required less elaboration. The interior contains numerous round barrows, suggesting the site was already sacred before the hillfort was built. Hardy country: Thomas Hardy set several scenes in his Wessex novels in this landscape.", lookFor:"The triple rampart system on the southern approach is best seen from below, looking up — the sheer scale becomes clear. On the interior, count the Bronze Age round barrows — at least six are visible as grass-covered mounds. On a clear day, the sea at West Bay is visible to the south, and Chesil Beach stretches away to the east.", features:["Triple rampart system","Bronze Age barrows within","Views to Chesil Beach","Hardy country","National Trust"] },
+  { id:7, name:"Lambert's Castle", also:"Lambert's Castle Hill", lat:50.7917, lng:-2.8536, era:"Iron Age · c. 400–100 BC", size:"3.5 hectares", period:"400–100 BC", height:"258m", ramparts:"Single bank with outer ditch", history:"Lambert's Castle occupies a prominent greensand ridge on the Devon-Dorset border, commanding views across Marshwood Vale — one of the best-preserved enclosed landscapes in England. The hillfort is modest in scale but its position at the western end of the Dorset ridgeway chain gave it strategic importance as a border post. An annual fair, Lambert's Castle Fair, was held on the hill until the early twentieth century — a continuation, possibly, of Iron Age gathering traditions.", lookFor:"The single bank and ditch circuit is most visible on the western and northern sides. The interior is heath and rough grassland. The real reward is the view north over Marshwood Vale — an AONB landscape that looks remarkably as it might have done in the Iron Age. On exceptionally clear days, Dartmoor is visible to the west.", features:["Devon-Dorset border","Marshwood Vale views","Annual fair tradition","Greensand geology","National Trust"] },
+  { id:8, name:"Pilsdon Pen", also:"Pilsdon Pen Hillfort", lat:50.8104, lng:-2.8222, era:"Iron Age · c. 500–100 BC", size:"4 hectares", period:"500–100 BC", height:"277m (highest point in Dorset)", ramparts:"Double bank with internal quarry ditches", history:"Pilsdon Pen is the highest point in Dorset. The hillfort encloses the summit with double banks and internal quarry ditches from which the bank material was dug. Its commanding position made it the westernmost anchor of the Dorset hillfort network, with clear intervisibility to Lambert's Castle and views extending across into Somerset and Devon. Excavations found evidence of internal structures, storage pits, and a spring within the enclosure — suggesting permanent habitation.", lookFor:"From the trig point at the summit, the full sweep of the Dorset highlands is visible — Eggardon to the east, Lambert's Castle to the southwest, the Somerset Levels beyond. The double bank is well-preserved on the northeast side. Look for the slight depressions of the quarry ditches on the interior.", features:["Highest point in Dorset","Double bank with quarry ditches","Permanent habitation evidence","Internal spring","Intervisible with Lambert's Castle"] }
+];
+
+let map, routePolyline, markers = [], routeVisible = true;
+
+function initMap() {
+  map = new google.maps.Map(document.getElementById('map'), {
+    center: { lat: 50.775, lng: -2.52 },
+    zoom: 10,
+    mapTypeId: 'terrain',
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+    zoomControl: true,
+    zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER },
+    gestureHandling: 'greedy'
+  });
+
+  // Markers
+  HILLFORTS.forEach((fort, idx) => {
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">
+        <path d="M16 0 C7.2 0 0 7.2 0 16 C0 28 16 42 16 42 C16 42 32 28 32 16 C32 7.2 24.8 0 16 0Z"
+              fill="#8b3a1a" stroke="#c8852a" stroke-width="2"/>
+        <text x="16" y="21" text-anchor="middle" dominant-baseline="middle"
+              font-family="serif" font-size="13" font-weight="bold" fill="white">${idx+1}</text>
+      </svg>`;
+
+    const icon = {
+      url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
+      scaledSize: new google.maps.Size(32, 42),
+      anchor: new google.maps.Point(16, 42)
+    };
+
+    const marker = new google.maps.Marker({
+      position: { lat: fort.lat, lng: fort.lng },
+      map,
+      title: fort.name,
+      icon,
+      zIndex: 100 + idx
+    });
+
+    marker.addListener('click', () => openPanel(fort.id));
+    markers.push(marker);
+  });
+
+  // Route
+  routePolyline = new google.maps.Polyline({
+    path: HILLFORTS.map(f => ({ lat: f.lat, lng: f.lng })),
+    geodesic: true,
+    strokeColor: '#c8852a',
+    strokeOpacity: 0,
+    strokeWeight: 0,
+    icons: [{
+      icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.85, strokeColor: '#c8852a', scale: 4 },
+      offset: '0',
+      repeat: '16px'
+    }],
+    map
+  });
+}
+
+function setMapType(type, btn) {
+  map.setMapTypeId(type);
+  document.querySelectorAll('.map-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleRoute() {
+  routeVisible = !routeVisible;
+  routePolyline.setMap(routeVisible ? map : null);
+  document.getElementById('routeSwitch').classList.toggle('on', routeVisible);
+}
+
+function openPanel(id) {
+  const f = HILLFORTS[id];
+
+  document.getElementById('panelEra').textContent     = f.era;
+  document.getElementById('panelName').textContent    = f.name;
+  document.getElementById('panelAlso').textContent    = f.also;
+  document.getElementById('panelHistory').textContent = f.history;
+  document.getElementById('panelLookFor').textContent = f.lookFor;
+
+  document.getElementById('panelStats').innerHTML = `
+    <div class="stat-box"><span class="stat-label">Enclosed Area</span><span class="stat-value">${f.size}</span></div>
+    <div class="stat-box"><span class="stat-label">Height</span><span class="stat-value">${f.height}</span></div>
+    <div class="stat-box"><span class="stat-label">Active Period</span><span class="stat-value">${f.period}</span></div>
+    <div class="stat-box"><span class="stat-label">Ramparts</span><span class="stat-value">${f.ramparts}</span></div>`;
+
+  document.getElementById('panelFeatures').innerHTML =
+    f.features.map(t => `<span class="feature-tag">${t}</span>`).join('');
+
+  const prev = id > 0 ? HILLFORTS[id-1] : null;
+  const next = id < HILLFORTS.length-1 ? HILLFORTS[id+1] : null;
+  document.getElementById('panelNav').innerHTML =
+    (prev ? `<button class="nav-fort-btn" onclick="openPanel(${prev.id})"><span>← Previous</span>${prev.name}</button>` : '<div style="flex:1"></div>') +
+    (next ? `<button class="nav-fort-btn" onclick="openPanel(${next.id})"><span>Next →</span>${next.name}</button>` : '<div style="flex:1"></div>');
+
+  document.getElementById('panelScroll').scrollTop = 0;
+  document.getElementById('infoPanel').classList.add('open');
+
+  const lngOff = window.innerWidth >= 768 ? 0.15 : 0;
+  map.panTo({ lat: f.lat, lng: f.lng - lngOff });
+
+  // Highlight active marker
+  HILLFORTS.forEach((fort, i) => {
+    const active = i === id;
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="${active?38:32}" height="${active?49:42}" viewBox="0 0 32 42">
+        <path d="M16 0 C7.2 0 0 7.2 0 16 C0 28 16 42 16 42 C16 42 32 28 32 16 C32 7.2 24.8 0 16 0Z"
+              fill="${active?'#c8852a':'#8b3a1a'}" stroke="#c8852a" stroke-width="2"/>
+        <text x="16" y="21" text-anchor="middle" dominant-baseline="middle"
+              font-family="serif" font-size="13" font-weight="bold" fill="white">${i+1}</text>
+      </svg>`;
+    markers[i].setIcon({
+      url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
+      scaledSize: new google.maps.Size(active?38:32, active?49:42),
+      anchor: new google.maps.Point(active?19:16, active?49:42)
+    });
+  });
+}
+
+function closePanel() {
+  document.getElementById('infoPanel').classList.remove('open');
+  HILLFORTS.forEach((fort, i) => {
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">
+        <path d="M16 0 C7.2 0 0 7.2 0 16 C0 28 16 42 16 42 C16 42 32 28 32 16 C32 7.2 24.8 0 16 0Z"
+              fill="#8b3a1a" stroke="#c8852a" stroke-width="2"/>
+        <text x="16" y="21" text-anchor="middle" dominant-baseline="middle"
+              font-family="serif" font-size="13" font-weight="bold" fill="white">${i+1}</text>
+      </svg>`;
+    markers[i].setIcon({
+      url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
+      scaledSize: new google.maps.Size(32, 42),
+      anchor: new google.maps.Point(16, 42)
+    });
+  });
+}
+</script>
+
+<script async defer
+  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBwlAxdh4NYGQpT-G0XmOfDGDKs7QgofgA&callback=initMap">
+</script>
+
+</body>
+</html>
